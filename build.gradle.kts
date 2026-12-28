@@ -40,7 +40,7 @@ tasks {
     processResources {
         val propertyMap = mapOf(
             "version" to project.version,
-            "mc_version" to "~26.3"
+            "mc_version" to "~26.4"
         )
 
         inputs.properties(propertyMap)

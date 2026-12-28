@@ -3,6 +3,7 @@ package de.njlent.wurstmeteor.modules.misc;
 import com.mojang.brigadier.suggestion.Suggestion;
 import com.mojang.brigadier.suggestion.Suggestions;
 import de.njlent.wurstmeteor.WurstMeteorAddon;
+import de.njlent.wurstmeteor.mixin.CommandBoxAccessor;
 import meteordevelopment.meteorclient.events.game.ReceiveMessageEvent;
 import meteordevelopment.meteorclient.events.packets.PacketEvent;
 import meteordevelopment.meteorclient.events.world.TickEvent;
@@ -259,8 +260,10 @@ public class CommandScannerModule extends Module {
     }
 
     private void collectClientCommands(Set<String> target) {
-        if (mc.getConnection() == null || mc.getConnection().getCommands() == null) return;
-        for (var node : mc.getConnection().getCommands().getRoot().getChildren()) {
+        if (mc.getConnection() == null || mc.getConnection().commandSuggestions() == null) return;
+
+        var dispatcher = ((CommandBoxAccessor) mc.getConnection().commandSuggestions()).wurstmeteor$getDispatcher();
+        for (var node : dispatcher.getRoot().getChildren()) {
             String name = node.getName();
             if (name != null && !name.isBlank()) target.add(name.toLowerCase(Locale.ROOT));
         }

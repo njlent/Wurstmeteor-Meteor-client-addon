@@ -14,13 +14,13 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 @Mixin(AbstractContainerScreen.class)
 public abstract class AbstractContainerScreenMixin {
     @Inject(method = "extractRenderState", at = @At("TAIL"))
-    private void wurstmeteor$renderEnchantmentHelper(GuiGraphicsExtractor context, int mouseX, int mouseY, float partialTicks, CallbackInfo ci) {
+    private void wurstmeteor$renderEnchantmentHelper(GuiGraphicsExtractor context, CallbackInfo ci) {
         if (Modules.get() == null) return;
 
         EnchantmentHelperModule module = Modules.get().get(EnchantmentHelperModule.class);
         if (module == null || !module.isActive()) return;
 
-        module.renderPanel((AbstractContainerScreen<?>) (Object) this, context, mouseX, mouseY);
+        module.renderPanel((AbstractContainerScreen<?>) (Object) this, context, context.mouseX(), context.mouseY());
     }
 
     @Inject(method = "mouseClicked", at = @At("HEAD"), cancellable = true)

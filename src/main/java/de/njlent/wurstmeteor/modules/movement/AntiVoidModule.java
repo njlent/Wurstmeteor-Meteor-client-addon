@@ -12,7 +12,7 @@ import meteordevelopment.meteorclient.systems.modules.movement.Flight;
 import meteordevelopment.orbit.EventHandler;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.protocol.game.ServerboundMovePlayerPacket;
-import net.minecraft.tags.FluidTags;
+import net.minecraft.world.level.material.FluidIds;
 import net.minecraft.util.Mth;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
@@ -203,7 +203,7 @@ public class AntiVoidModule extends Module {
         for (int y = mc.player.getBlockY(); y >= mc.level.getMinY(); y--) {
             pos.set(mc.player.getBlockX(), y, mc.player.getBlockZ());
             BlockState state = mc.level.getBlockState(pos);
-            if (!state.getFluidState().isEmpty()) return state.getFluidState().is(FluidTags.LAVA) ? y : null;
+            if (!state.getFluidState().isEmpty()) return state.getFluidState().is(FluidIds.LAVA) ? y : null;
             if (!state.isAir()) return null;
         }
         return null;

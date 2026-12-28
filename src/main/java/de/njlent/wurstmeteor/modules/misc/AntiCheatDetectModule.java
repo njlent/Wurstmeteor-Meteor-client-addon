@@ -14,6 +14,7 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
 import net.minecraft.network.protocol.game.ClientboundBlockUpdatePacket;
 import net.minecraft.network.protocol.game.ClientboundSectionBlocksUpdatePacket;
+import net.minecraft.world.level.block.entity.BlockEntityTypes;
 import net.minecraft.world.level.block.state.BlockState;
 
 import java.util.ArrayDeque;
@@ -104,7 +105,8 @@ public class AntiCheatDetectModule extends Module {
         } else if (event.packet instanceof ClientboundSectionBlocksUpdatePacket packet) {
             packet.runUpdates(this::recordBlock);
         } else if (event.packet instanceof ClientboundBlockEntityDataPacket packet) {
-            recordBlockEntity(packet.getPos());
+            // Signs, heads and the like also arrive in bursts, but only chests hint at anti-ESP.
+            if (packet.getType() == BlockEntityTypes.CHEST) recordChest(packet.getPos());
         }
     }
 
@@ -165,7 +167,7 @@ public class AntiCheatDetectModule extends Module {
         }
     }
 
-    private void recordBlockEntity(BlockPos pos) {
+    private void recordChest(BlockPos pos) {
         if (pos == null) return;
 
         long now = System.currentTimeMillis();
@@ -173,7 +175,7 @@ public class AntiCheatDetectModule extends Module {
         while (!blockEntityPackets.isEmpty() && now - blockEntityPackets.peekFirst() > BE_BURST_WINDOW_MS) blockEntityPackets.removeFirst();
 
         if (blockEntityPackets.size() >= BE_BURST_THRESHOLD) {
-            alert("be-burst", "Received " + blockEntityPackets.size() + " block-entity packets in 2s.");
+            alert("be-burst", "Received " + blockEntityPackets.size() + " chest block-entity packets in 2s.");
         }
     }
 

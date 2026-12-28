@@ -51,6 +51,7 @@ public class AntiDropModule extends Module {
         super(WurstMeteorAddon.CATEGORY, "anti-drop", "Prevents protected items from being dropped.");
     }
 
+    // Normal drops are stopped in MultiPlayerGameModeMixin. This catches drop packets sent by other modules.
     @EventHandler
     private void onPacketSend(PacketEvent.Send event) {
         if (mc.player == null) return;

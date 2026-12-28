@@ -140,6 +140,8 @@ public class TrajectoriesModule extends Module {
         if (stack.isEmpty()) return false;
 
         Item item = stack.getItem();
+        if (item instanceof EnderpearlItem && mc.player.getCooldowns().isOnCooldown(stack)) return false;
+
         return item instanceof ProjectileWeaponItem
             || item instanceof SnowballItem
             || item instanceof EggItem

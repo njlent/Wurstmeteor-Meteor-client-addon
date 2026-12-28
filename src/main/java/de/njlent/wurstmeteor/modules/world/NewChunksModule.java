@@ -8,19 +8,23 @@ import meteordevelopment.meteorclient.events.world.TickEvent;
 import meteordevelopment.meteorclient.renderer.ShapeMode;
 import meteordevelopment.meteorclient.settings.*;
 import meteordevelopment.meteorclient.systems.modules.Module;
-import meteordevelopment.meteorclient.utils.network.MeteorExecutor;
 import meteordevelopment.meteorclient.utils.render.color.Color;
 import meteordevelopment.meteorclient.utils.render.color.SettingColor;
 import meteordevelopment.orbit.EventHandler;
 import net.minecraft.world.level.material.FluidState;
-import net.minecraft.resources.ResourceKey;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.biome.Biomes;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.chunk.LevelChunk;
+import net.minecraft.world.level.chunk.LevelChunkSection;
+import net.minecraft.world.level.chunk.PalettedContainerRO;
 
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.function.Predicate;
 
 public class NewChunksModule extends Module {
     private final SettingGroup sgGeneral = settings.getDefaultGroup();
@@ -42,7 +46,7 @@ public class NewChunksModule extends Module {
 
     private final Setting<Boolean> showReasons = sgGeneral.add(new BoolSetting.Builder()
         .name("show-reasons")
-        .description("Renders source blocks used to classify chunks.")
+        .description("Renders the flowing fluid that classified a chunk. Chunks detected by their palette have no block to show.")
         .defaultValue(false)
         .build()
     );
@@ -107,15 +111,21 @@ public class NewChunksModule extends Module {
     private final Set<BlockPos> newChunkReasons = ConcurrentHashMap.newKeySet();
     private final Set<BlockPos> oldChunkReasons = ConcurrentHashMap.newKeySet();
 
-    private ResourceKey<Level> lastDimension;
+    private Level lastLevel;
 
     public NewChunksModule() {
-        super(WurstMeteorAddon.CATEGORY, "new-chunks", "Detects likely new and old chunks using flowing-fluid heuristics.");
+        super(WurstMeteorAddon.CATEGORY, "new-chunks", "Detects likely new and old chunks using chunk palettes and flowing fluids.");
     }
 
     @Override
     public void onActivate() {
         reset();
+    }
+
+    @Override
+    public void onDeactivate() {
+        reset();
+        lastLevel = null;
     }
 
     @Override
@@ -126,29 +136,26 @@ public class NewChunksModule extends Module {
 
     @EventHandler
     private void onTick(TickEvent.Pre event) {
-        if (mc.level == null) return;
-        if (lastDimension != mc.level.dimension()) reset();
+        resetOnLevelChange();
     }
 
     @EventHandler
     private void onChunkData(ChunkDataEvent event) {
-        if (mc.level == null) return;
+        // Chunks outside the client's range are ignored by vanilla and show up here as an empty chunk at 0, 0.
+        if (mc.level == null || event.chunk() == null || event.chunk().isEmpty()) return;
 
-        LevelChunk chunk = event.chunk();
-        if (chunk == null) return;
-
-        ChunkPos chunkPos = chunk.getPos();
-        if (newChunks.contains(chunkPos) || oldChunks.contains(chunkPos) || dontCheckAgain.contains(chunkPos)) return;
-
-        MeteorExecutor.execute(() -> checkLoadedChunk(chunk));
+        // Chunks of a new level can arrive before the next tick. Scan right here, because fluids
+        // that start flowing later would make a new chunk look old.
+        resetOnLevelChange();
+        checkLoadedChunk(event.chunk());
     }
 
     @EventHandler
     private void onBlockUpdate(BlockUpdateEvent event) {
         if (mc.level == null) return;
+        resetOnLevelChange();
 
-        FluidState fluidState = event.newState.getFluidState();
-        if (fluidState.isEmpty() || fluidState.isSource()) return;
+        if (!isFlowing(event.newState.getFluidState())) return;
 
         ChunkPos chunkPos = ChunkPos.containing(event.pos);
         if (newChunks.contains(chunkPos) || oldChunks.contains(chunkPos)) return;
@@ -216,28 +223,66 @@ public class NewChunksModule extends Module {
         ChunkPos chunkPos = chunk.getPos();
         if (newChunks.contains(chunkPos) || oldChunks.contains(chunkPos) || dontCheckAgain.contains(chunkPos)) return;
 
-        int minY = mc.level.getMinY();
-        int maxY = minY + mc.level.getHeight();
+        // Generating a chunk can leave unused palette entries behind, which are gone once it was saved and reloaded.
+        for (LevelChunkSection section : chunk.getSections()) {
+            if (!hasUnusedEntry(section.getBiomes(), biome -> biome.is(Biomes.PLAINS))
+                && !hasUnusedEntry(section.getStates(), state -> state.is(Blocks.AIR))) continue;
 
-        BlockPos.MutableBlockPos mutable = new BlockPos.MutableBlockPos();
-        for (int x = chunkPos.getMinBlockX(); x <= chunkPos.getMaxBlockX(); x++) {
-            for (int z = chunkPos.getMinBlockZ(); z <= chunkPos.getMaxBlockZ(); z++) {
-                for (int y = minY; y < maxY; y++) {
-                    mutable.set(x, y, z);
-                    FluidState fluidState = chunk.getFluidState(mutable);
+            newChunks.add(chunkPos);
+            if (logChunks.get()) info("New chunk at %s, %s", chunkPos.x(), chunkPos.z());
+            return;
+        }
 
-                    if (fluidState.isEmpty() || fluidState.isSource()) continue;
+        // Fluids generate still and only start flowing later, so flowing fluids in the initial data mean an old chunk.
+        BlockPos flowing = findFlowingFluid(chunk);
+        if (flowing == null) {
+            dontCheckAgain.add(chunkPos);
+            return;
+        }
 
-                    oldChunks.add(chunkPos);
-                    oldChunkReasons.add(mutable.immutable());
+        oldChunks.add(chunkPos);
+        oldChunkReasons.add(flowing);
+        if (logChunks.get()) info("Old chunk at %s, %s", chunkPos.x(), chunkPos.z());
+    }
 
-                    if (logChunks.get()) info("Old chunk at %s, %s", chunkPos.x(), chunkPos.z());
-                    return;
+    private <T> boolean hasUnusedEntry(PalettedContainerRO<T> container, Predicate<T> predicate) {
+        if (!container.maybeHas(predicate)) return false;
+
+        // For the global palette this only visits entries that are in use, so it never counts as unused.
+        AtomicBoolean inPalette = new AtomicBoolean();
+        container.forEachInPalette(entry -> {
+            if (predicate.test(entry)) inPalette.set(true);
+        });
+        if (!inPalette.get()) return false;
+
+        AtomicBoolean used = new AtomicBoolean();
+        container.count((entry, count) -> {
+            if (predicate.test(entry)) used.set(true);
+        });
+        return !used.get();
+    }
+
+    private BlockPos findFlowingFluid(LevelChunk chunk) {
+        LevelChunkSection[] sections = chunk.getSections();
+        for (int i = 0; i < sections.length; i++) {
+            LevelChunkSection section = sections[i];
+            if (section.hasOnlyAir() || !section.maybeHas(state -> isFlowing(state.getFluidState()))) continue;
+
+            for (int y = 0; y < 16; y++) {
+                for (int z = 0; z < 16; z++) {
+                    for (int x = 0; x < 16; x++) {
+                        if (!isFlowing(section.getFluidState(x, y, z))) continue;
+                        return new BlockPos(chunk.getPos().getMinBlockX() + x, chunk.getMinY() + i * 16 + y, chunk.getPos().getMinBlockZ() + z);
+                    }
                 }
             }
         }
 
-        dontCheckAgain.add(chunkPos);
+        return null;
+    }
+
+    private boolean isFlowing(FluidState fluidState) {
+        return !fluidState.isEmpty() && !fluidState.isSource();
     }
 
     private boolean isInRenderDistance(ChunkPos chunkPos) {
@@ -245,6 +290,11 @@ public class NewChunksModule extends Module {
         int dd = drawDistance.get();
 
         return Math.abs(chunkPos.x() - playerChunk.x()) <= dd && Math.abs(chunkPos.z() - playerChunk.z()) <= dd;
+    }
+
+    // Compares the level itself, since rejoining or switching servers can keep the same dimension.
+    private void resetOnLevelChange() {
+        if (lastLevel != mc.level) reset();
     }
 
     private void reset() {
@@ -255,7 +305,7 @@ public class NewChunksModule extends Module {
         newChunkReasons.clear();
         oldChunkReasons.clear();
 
-        lastDimension = mc.level == null ? null : mc.level.dimension();
+        lastLevel = mc.level;
     }
 
     public enum Style {

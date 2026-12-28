@@ -3,7 +3,7 @@ package de.njlent.wurstmeteor.modules.render;
 import de.njlent.wurstmeteor.WurstMeteorAddon;
 import meteordevelopment.meteorclient.events.render.Render2DEvent;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.client.gui.GuiPipeline;
 import meteordevelopment.meteorclient.settings.BoolSetting;
 import meteordevelopment.meteorclient.settings.DoubleSetting;
 import meteordevelopment.meteorclient.settings.IntSetting;
@@ -162,7 +162,7 @@ public class MobHealthModule extends Module {
         float x = (float) ((projected.x + 1.0) * 0.5 * graphics.guiWidth());
         float y = (float) ((1.0 - (projected.y + 1.0) * 0.5) * graphics.guiHeight());
         double distance = mc.gameRenderer.mainCamera().position().distanceTo(worldPos);
-        float heartScale = Mth.clamp(scale.get().floatValue() * (distance > 12.0 ? (float) (12.0 / distance) : 1.0F), 0.25F, 1.6F);
+        float heartScale = Math.clamp(scale.get().floatValue() * (distance > 12.0 ? (float) (12.0 / distance) : 1.0F), 0.25F, 1.6F);
         drawHeartRow(graphics, x, y, heartScale, mob);
     }
 
@@ -170,7 +170,7 @@ public class MobHealthModule extends Module {
         float currentHealth = Math.max(0.0F, mob.getHealth());
         float maxHealth = Math.max(1.0F, mob.getMaxHealth());
         int slots = Math.max(1, Mth.ceil(maxHealth / 2.0F));
-        int filledHalfHearts = Mth.clamp(Math.round(currentHealth), 0, slots * 2);
+        int filledHalfHearts = Math.clamp(Math.round(currentHealth), 0, slots * 2);
         int perRow = Math.max(1, heartsPerRow.get());
         int rows = Mth.ceil(slots / (float) perRow);
 
@@ -188,13 +188,13 @@ public class MobHealthModule extends Module {
             for (int i = 0; i < rowSlots; i++) {
                 int slot = rowStart + i;
                 int heartX = Math.round(rowX + i * HEART_SPACING);
-                graphics.blitSprite(RenderPipelines.GUI_TEXTURED, HEART_CONTAINER, heartX, rowY, HEART_SIZE, HEART_SIZE);
+                graphics.blitSprite(GuiPipeline.TEXTURED, HEART_CONTAINER, heartX, rowY, HEART_SIZE, HEART_SIZE);
 
                 int halfIndex = slot * 2;
                 if (filledHalfHearts >= halfIndex + 2) {
-                    graphics.blitSprite(RenderPipelines.GUI_TEXTURED, HEART_FULL, heartX, rowY, HEART_SIZE, HEART_SIZE);
+                    graphics.blitSprite(GuiPipeline.TEXTURED, HEART_FULL, heartX, rowY, HEART_SIZE, HEART_SIZE);
                 } else if (filledHalfHearts == halfIndex + 1) {
-                    graphics.blitSprite(RenderPipelines.GUI_TEXTURED, HEART_HALF, heartX, rowY, HEART_SIZE, HEART_SIZE);
+                    graphics.blitSprite(GuiPipeline.TEXTURED, HEART_HALF, heartX, rowY, HEART_SIZE, HEART_SIZE);
                 }
             }
         }

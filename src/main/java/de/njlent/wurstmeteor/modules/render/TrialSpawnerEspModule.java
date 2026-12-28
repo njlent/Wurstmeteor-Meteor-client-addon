@@ -12,6 +12,7 @@ import meteordevelopment.meteorclient.renderer.ShapeMode;
 import meteordevelopment.meteorclient.renderer.text.TextRenderer;
 import meteordevelopment.meteorclient.settings.*;
 import meteordevelopment.meteorclient.systems.modules.Module;
+import meteordevelopment.meteorclient.utils.Utils;
 import meteordevelopment.meteorclient.utils.render.RenderUtils;
 import meteordevelopment.meteorclient.utils.render.NametagUtils;
 import meteordevelopment.meteorclient.utils.render.color.Color;
@@ -34,6 +35,7 @@ import net.minecraft.world.level.block.entity.vault.VaultState;
 import net.minecraft.world.level.block.entity.vault.VaultBlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.ClipContext;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
@@ -168,6 +170,8 @@ public class TrialSpawnerEspModule extends Module {
     );
 
     private int count;
+    private Level lastLevel;
+    private String worldName = "";
     private final Set<String> openedVaults = new HashSet<>();
     private final Map<String, PendingVaultCheck> pendingVaultChecks = new HashMap<>();
 
@@ -183,11 +187,13 @@ public class TrialSpawnerEspModule extends Module {
     @Override
     public void onDeactivate() {
         pendingVaultChecks.clear();
+        lastLevel = null;
     }
 
     @EventHandler
     private void onTick(TickEvent.Pre event) {
         if (mc.player == null || mc.level == null) return;
+        updateLevel();
 
         long now = mc.level.getGameTime();
         pendingVaultChecks.entrySet().removeIf(entry -> {
@@ -213,6 +219,7 @@ public class TrialSpawnerEspModule extends Module {
 
         BlockState state = mc.level.getBlockState(event.result.getBlockPos());
         if (!state.is(Blocks.VAULT) || !state.hasProperty(VaultBlock.STATE)) return;
+        updateLevel();
 
         String key = vaultKey(event.result.getBlockPos());
         pendingVaultChecks.put(key, new PendingVaultCheck(event.result.getBlockPos().immutable(), state.getValue(VaultBlock.STATE), mc.level.getGameTime() + 30));
@@ -374,9 +381,17 @@ public class TrialSpawnerEspModule extends Module {
         return hit.getType() == HitResult.Type.MISS || hit.getBlockPos().equals(blockEntity.getBlockPos());
     }
 
+    private void updateLevel() {
+        if (lastLevel == mc.level) return;
+
+        lastLevel = mc.level;
+        worldName = Utils.getWorldName();
+        pendingVaultChecks.clear();
+    }
+
     private String vaultKey(net.minecraft.core.BlockPos pos) {
         String dimension = mc.level == null ? "unknown" : mc.level.dimension().identifier().toString();
-        return dimension + "|" + pos.getX() + "," + pos.getY() + "," + pos.getZ();
+        return worldName + "|" + dimension + "|" + pos.getX() + "," + pos.getY() + "," + pos.getZ();
     }
 
     private String mobName(CompoundTag tag) {
