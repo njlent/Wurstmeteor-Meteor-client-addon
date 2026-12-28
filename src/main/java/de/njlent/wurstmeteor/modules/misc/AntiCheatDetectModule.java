@@ -144,7 +144,8 @@ public class AntiCheatDetectModule extends Module {
         return null;
     }
 
-    private void recordBlock(BlockPos pos, BlockState state) {
+    // Packets arrive on the network thread while pruning runs on the game thread.
+    private synchronized void recordBlock(BlockPos pos, BlockState state) {
         if (pos == null || state == null || state.isAir() || !state.getFluidState().isEmpty()) return;
 
         long now = System.currentTimeMillis();
@@ -167,7 +168,7 @@ public class AntiCheatDetectModule extends Module {
         }
     }
 
-    private void recordChest(BlockPos pos) {
+    private synchronized void recordChest(BlockPos pos) {
         if (pos == null) return;
 
         long now = System.currentTimeMillis();
@@ -188,7 +189,7 @@ public class AntiCheatDetectModule extends Module {
         warning("Global anti-ESP signal: %s", message);
     }
 
-    private void prune(long now) {
+    private synchronized void prune(long now) {
         pruneBlockWindow(now);
         while (!blockEntityPackets.isEmpty() && now - blockEntityPackets.peekFirst() > BE_BURST_WINDOW_MS) blockEntityPackets.removeFirst();
         lastBlocks.entrySet().removeIf(entry -> now - entry.getValue().timestamp > BLOCK_HISTORY_TTL_MS);
@@ -216,7 +217,7 @@ public class AntiCheatDetectModule extends Module {
         return id.endsWith(":air") || id.endsWith(":cave_air") || id.endsWith(":void_air") || id.endsWith(":water") || id.endsWith(":lava");
     }
 
-    private void resetPacketState() {
+    private synchronized void resetPacketState() {
         blockEvents.clear();
         blockEntityPackets.clear();
         blockCounts.clear();
