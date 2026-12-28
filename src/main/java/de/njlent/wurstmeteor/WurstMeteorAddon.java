@@ -26,7 +26,6 @@ import de.njlent.wurstmeteor.modules.movement.CreativeFlightModule;
 import de.njlent.wurstmeteor.modules.movement.ExtraElytraModule;
 import de.njlent.wurstmeteor.modules.movement.InvWalkModule;
 import de.njlent.wurstmeteor.modules.movement.SpeedHackModule;
-import de.njlent.wurstmeteor.modules.player.PotionSaverModule;
 import de.njlent.wurstmeteor.modules.render.BarrierEspModule;
 import de.njlent.wurstmeteor.modules.render.BedrockStashModule;
 import de.njlent.wurstmeteor.modules.render.AntiBlindModule;
@@ -95,7 +94,6 @@ public class WurstMeteorAddon extends MeteorAddon {
         modules.add(new EnchantmentHelperModule());
         modules.add(new QuickShulkerModule());
         modules.add(new XCarryModule());
-        modules.add(new PotionSaverModule());
         modules.add(new AntiVoidModule());
         modules.add(new CreativeFlightModule());
         modules.add(new ExtraElytraModule());
