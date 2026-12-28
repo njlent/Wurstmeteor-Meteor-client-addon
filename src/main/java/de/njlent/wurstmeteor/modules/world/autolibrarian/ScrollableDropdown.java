@@ -7,7 +7,6 @@ import meteordevelopment.meteorclient.gui.widgets.WWidget;
 import meteordevelopment.meteorclient.gui.widgets.input.WDropdown;
 import meteordevelopment.meteorclient.utils.render.color.Color;
 import net.minecraft.client.input.MouseButtonEvent;
-import net.minecraft.util.Mth;
 
 import static meteordevelopment.meteorclient.utils.Utils.getWindowHeight;
 import static com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_LEFT;
@@ -66,7 +65,7 @@ public class ScrollableDropdown<T> extends WDropdown<T> implements MeteorWidget 
         onRender(renderer, mouseX, mouseY, delta);
 
         animProgress += (expanded ? 1 : -1) * delta * 14;
-        animProgress = Mth.clamp(animProgress, 0, 1);
+        animProgress = Math.clamp(animProgress, 0, 1);
 
         if (animProgress > 0) {
             renderer.absolutePost(() -> {
@@ -164,7 +163,7 @@ public class ScrollableDropdown<T> extends WDropdown<T> implements MeteorWidget 
             super.onCalculateWidgetPositions();
 
             if (moveAfterPositionWidgets) {
-                scroll = Mth.clamp(scroll, 0, actualHeight - height);
+                scroll = Math.clamp(scroll, 0, Math.max(0, actualHeight - height));
                 targetScroll = scroll;
                 moveCells(0, -scroll);
                 moveAfterPositionWidgets = false;
@@ -205,7 +204,7 @@ public class ScrollableDropdown<T> extends WDropdown<T> implements MeteorWidget 
                 double mouseDelta = mouseY - lastMouseY;
 
                 scroll += Math.round(mouseDelta * ((actualHeight - handleHeight() / 2) / height));
-                scroll = Mth.clamp(scroll, 0, actualHeight - height);
+                scroll = Math.clamp(scroll, 0, Math.max(0, actualHeight - height));
                 targetScroll = scroll;
 
                 double delta = scroll - before;
@@ -217,9 +216,9 @@ public class ScrollableDropdown<T> extends WDropdown<T> implements MeteorWidget 
         public boolean onMouseScrolled(double amount) {
             if (!mouseOver) return false;
 
-            double max = actualHeight - height;
+            double max = Math.max(0, actualHeight - height);
             targetScroll -= Math.round(theme.scale(amount * 40));
-            targetScroll = Mth.clamp(targetScroll, 0, max);
+            targetScroll = Math.clamp(targetScroll, 0, max);
 
             return max > 0;
         }
@@ -257,7 +256,7 @@ public class ScrollableDropdown<T> extends WDropdown<T> implements MeteorWidget 
 
         private void updateScroll(double delta) {
             double before = scroll;
-            double max = actualHeight - height;
+            double max = Math.max(0, actualHeight - height);
 
             if (Math.abs(targetScroll - scroll) < 1) {
                 scroll = targetScroll;
@@ -269,7 +268,7 @@ public class ScrollableDropdown<T> extends WDropdown<T> implements MeteorWidget 
                 if (scroll < targetScroll) scroll = targetScroll;
             }
 
-            scroll = Mth.clamp(scroll, 0, max);
+            scroll = Math.clamp(scroll, 0, max);
 
             double change = scroll - before;
             if (change != 0) moveCells(0, -change);

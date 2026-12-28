@@ -14,6 +14,7 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
 import net.minecraft.network.protocol.game.ClientboundBlockUpdatePacket;
 import net.minecraft.network.protocol.game.ClientboundSectionBlocksUpdatePacket;
+import net.minecraft.world.level.block.entity.BlockEntityTypes;
 import net.minecraft.world.level.block.state.BlockState;
 
 import java.util.ArrayDeque;
@@ -104,7 +105,8 @@ public class AntiCheatDetectModule extends Module {
         } else if (event.packet instanceof ClientboundSectionBlocksUpdatePacket packet) {
             packet.runUpdates(this::recordBlock);
         } else if (event.packet instanceof ClientboundBlockEntityDataPacket packet) {
-            recordBlockEntity(packet.getPos());
+            // Signs, heads and the like also arrive in bursts, but only chests hint at anti-ESP.
+            if (packet.getType() == BlockEntityTypes.CHEST) recordChest(packet.getPos());
         }
     }
 
@@ -142,7 +144,8 @@ public class AntiCheatDetectModule extends Module {
         return null;
     }
 
-    private void recordBlock(BlockPos pos, BlockState state) {
+    // Packets arrive on the network thread while pruning runs on the game thread.
+    private synchronized void recordBlock(BlockPos pos, BlockState state) {
         if (pos == null || state == null || state.isAir() || !state.getFluidState().isEmpty()) return;
 
         long now = System.currentTimeMillis();
@@ -165,7 +168,7 @@ public class AntiCheatDetectModule extends Module {
         }
     }
 
-    private void recordBlockEntity(BlockPos pos) {
+    private synchronized void recordChest(BlockPos pos) {
         if (pos == null) return;
 
         long now = System.currentTimeMillis();
@@ -173,7 +176,7 @@ public class AntiCheatDetectModule extends Module {
         while (!blockEntityPackets.isEmpty() && now - blockEntityPackets.peekFirst() > BE_BURST_WINDOW_MS) blockEntityPackets.removeFirst();
 
         if (blockEntityPackets.size() >= BE_BURST_THRESHOLD) {
-            alert("be-burst", "Received " + blockEntityPackets.size() + " block-entity packets in 2s.");
+            alert("be-burst", "Received " + blockEntityPackets.size() + " chest block-entity packets in 2s.");
         }
     }
 
@@ -186,7 +189,7 @@ public class AntiCheatDetectModule extends Module {
         warning("Global anti-ESP signal: %s", message);
     }
 
-    private void prune(long now) {
+    private synchronized void prune(long now) {
         pruneBlockWindow(now);
         while (!blockEntityPackets.isEmpty() && now - blockEntityPackets.peekFirst() > BE_BURST_WINDOW_MS) blockEntityPackets.removeFirst();
         lastBlocks.entrySet().removeIf(entry -> now - entry.getValue().timestamp > BLOCK_HISTORY_TTL_MS);
@@ -214,7 +217,7 @@ public class AntiCheatDetectModule extends Module {
         return id.endsWith(":air") || id.endsWith(":cave_air") || id.endsWith(":void_air") || id.endsWith(":water") || id.endsWith(":lava");
     }
 
-    private void resetPacketState() {
+    private synchronized void resetPacketState() {
         blockEvents.clear();
         blockEntityPackets.clear();
         blockCounts.clear();

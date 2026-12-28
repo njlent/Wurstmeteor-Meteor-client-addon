@@ -1,6 +1,9 @@
 package de.njlent.wurstmeteor;
 
 import com.mojang.logging.LogUtils;
+import de.njlent.wurstmeteor.commands.ChestSearchCommand;
+import de.njlent.wurstmeteor.commands.VaultRollCommand;
+import de.njlent.wurstmeteor.commands.VillagerRollCommand;
 import de.njlent.wurstmeteor.modules.combat.ArrowDmgModule;
 import de.njlent.wurstmeteor.modules.combat.CriticalsModule;
 import de.njlent.wurstmeteor.modules.combat.InfiniteReachModule;
@@ -21,12 +24,14 @@ import de.njlent.wurstmeteor.modules.misc.DamageDetectModule;
 import de.njlent.wurstmeteor.modules.misc.EnchantmentHelperModule;
 import de.njlent.wurstmeteor.modules.misc.QuickShulkerModule;
 import de.njlent.wurstmeteor.modules.misc.XCarryModule;
+import de.njlent.wurstmeteor.modules.misc.AutoDisenchantModule;
+import de.njlent.wurstmeteor.modules.misc.KickForensicsModule;
+import de.njlent.wurstmeteor.modules.misc.ChestSearchModule;
 import de.njlent.wurstmeteor.modules.movement.AntiVoidModule;
 import de.njlent.wurstmeteor.modules.movement.CreativeFlightModule;
 import de.njlent.wurstmeteor.modules.movement.ExtraElytraModule;
 import de.njlent.wurstmeteor.modules.movement.InvWalkModule;
 import de.njlent.wurstmeteor.modules.movement.SpeedHackModule;
-import de.njlent.wurstmeteor.modules.player.PotionSaverModule;
 import de.njlent.wurstmeteor.modules.render.BarrierEspModule;
 import de.njlent.wurstmeteor.modules.render.BedrockStashModule;
 import de.njlent.wurstmeteor.modules.render.AntiBlindModule;
@@ -39,6 +44,9 @@ import de.njlent.wurstmeteor.modules.render.PlayerSonarModule;
 import de.njlent.wurstmeteor.modules.render.TrajectoriesModule;
 import de.njlent.wurstmeteor.modules.render.TrialSpawnerEspModule;
 import de.njlent.wurstmeteor.modules.render.WardenEspModule;
+import de.njlent.wurstmeteor.modules.render.RoofEspModule;
+import de.njlent.wurstmeteor.modules.render.SkyBuildEspModule;
+import de.njlent.wurstmeteor.modules.render.MiningEvidenceModule;
 import de.njlent.wurstmeteor.modules.world.AutoFarmModule;
 import de.njlent.wurstmeteor.modules.world.AutoLibrarianModule;
 import de.njlent.wurstmeteor.modules.world.AutoMineModule;
@@ -48,8 +56,13 @@ import de.njlent.wurstmeteor.modules.world.FeedAuraModule;
 import de.njlent.wurstmeteor.modules.world.NewChunksModule;
 import de.njlent.wurstmeteor.modules.world.TargetPlaceModule;
 import de.njlent.wurstmeteor.modules.world.TreeBotModule;
+import de.njlent.wurstmeteor.modules.world.SilkOnlyModule;
+import de.njlent.wurstmeteor.modules.world.SusNoMoreModule;
+import de.njlent.wurstmeteor.modules.world.VillagerRollModule;
+import de.njlent.wurstmeteor.modules.world.VaultRollModule;
 import meteordevelopment.meteorclient.addons.GithubRepo;
 import meteordevelopment.meteorclient.addons.MeteorAddon;
+import meteordevelopment.meteorclient.commands.Commands;
 import meteordevelopment.meteorclient.gui.utils.SettingsWidgetFactory;
 import meteordevelopment.meteorclient.gui.widgets.containers.WTable;
 import meteordevelopment.meteorclient.gui.widgets.containers.WView;
@@ -95,7 +108,6 @@ public class WurstMeteorAddon extends MeteorAddon {
         modules.add(new EnchantmentHelperModule());
         modules.add(new QuickShulkerModule());
         modules.add(new XCarryModule());
-        modules.add(new PotionSaverModule());
         modules.add(new AntiVoidModule());
         modules.add(new CreativeFlightModule());
         modules.add(new ExtraElytraModule());
@@ -121,6 +133,20 @@ public class WurstMeteorAddon extends MeteorAddon {
         modules.add(new PearlEspModule());
         modules.add(new PlayerSonarModule());
         modules.add(new WardenEspModule());
+        modules.add(new SusNoMoreModule());
+        modules.add(new SilkOnlyModule());
+        modules.add(new KickForensicsModule());
+        modules.add(new AutoDisenchantModule());
+        modules.add(new RoofEspModule());
+        modules.add(new SkyBuildEspModule());
+        modules.add(new MiningEvidenceModule());
+        modules.add(new VillagerRollModule());
+        modules.add(new VaultRollModule());
+        modules.add(new ChestSearchModule());
+
+        Commands.add(new ChestSearchCommand());
+        Commands.add(new VaultRollCommand());
+        Commands.add(new VillagerRollCommand());
     }
 
     @Override

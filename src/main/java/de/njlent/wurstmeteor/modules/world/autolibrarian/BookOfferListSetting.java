@@ -18,7 +18,6 @@ import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.core.Holder;
 import net.minecraft.tags.EnchantmentTags;
-import net.minecraft.util.Mth;
 
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -121,35 +120,35 @@ public class BookOfferListSetting extends Setting<List<BookOffer>> {
                 .expandX()
                 .widget();
 
-            int levelValue = Mth.clamp(offer.level(), 1, selectedRef[0].maxLevel());
+            int levelValue = Math.clamp(offer.level(), 1, selectedRef[0].maxLevel());
             WIntEdit levelEdit = table
                 .add(theme.intEdit(levelValue, 1, selectedRef[0].maxLevel(), 1, selectedRef[0].maxLevel(), true))
                 .widget();
 
-            int maxPrice = Mth.clamp(offer.price(), 1, MAX_PRICE);
+            int maxPrice = Math.clamp(offer.price(), 1, MAX_PRICE);
             WIntEdit priceEdit = table
                 .add(theme.intEdit(maxPrice, 1, MAX_PRICE, 1, MAX_PRICE, true))
                 .widget();
 
             enchantmentDropdown.action = () -> {
                 selectedRef[0] = enchantmentDropdown.get();
-                int clampedLevel = Mth.clamp(levelEdit.get(), 1, selectedRef[0].maxLevel());
-                offers.set(offerIndex, new BookOffer(selectedRef[0].id(), clampedLevel, Mth.clamp(priceEdit.get(), 1, MAX_PRICE)));
+                int clampedLevel = Math.clamp(levelEdit.get(), 1, selectedRef[0].maxLevel());
+                offers.set(offerIndex, new BookOffer(selectedRef[0].id(), clampedLevel, Math.clamp(priceEdit.get(), 1, MAX_PRICE)));
                 setting.set(sanitize(offers));
                 fillTable(theme, table, setting);
             };
 
             levelEdit.action = () -> {
-                int clampedLevel = Mth.clamp(levelEdit.get(), 1, selectedRef[0].maxLevel());
+                int clampedLevel = Math.clamp(levelEdit.get(), 1, selectedRef[0].maxLevel());
                 levelEdit.set(clampedLevel);
-                offers.set(offerIndex, new BookOffer(selectedRef[0].id(), clampedLevel, Mth.clamp(priceEdit.get(), 1, MAX_PRICE)));
+                offers.set(offerIndex, new BookOffer(selectedRef[0].id(), clampedLevel, Math.clamp(priceEdit.get(), 1, MAX_PRICE)));
                 setting.set(sanitize(offers));
             };
 
             priceEdit.action = () -> {
-                int clampedPrice = Mth.clamp(priceEdit.get(), 1, MAX_PRICE);
+                int clampedPrice = Math.clamp(priceEdit.get(), 1, MAX_PRICE);
                 priceEdit.set(clampedPrice);
-                offers.set(offerIndex, new BookOffer(selectedRef[0].id(), Mth.clamp(levelEdit.get(), 1, selectedRef[0].maxLevel()), clampedPrice));
+                offers.set(offerIndex, new BookOffer(selectedRef[0].id(), Math.clamp(levelEdit.get(), 1, selectedRef[0].maxLevel()), clampedPrice));
                 setting.set(sanitize(offers));
             };
 
@@ -193,7 +192,7 @@ public class BookOfferListSetting extends Setting<List<BookOffer>> {
         for (BookOffer offer : input) {
             if (offer == null || !offer.isMostlyValid()) continue;
             if (result.stream().anyMatch(existing -> existing.sameEnchantAndLevel(offer))) continue;
-            result.add(new BookOffer(offer.id(), offer.level(), Mth.clamp(offer.price(), 1, MAX_PRICE)));
+            result.add(new BookOffer(offer.id(), offer.level(), Math.clamp(offer.price(), 1, MAX_PRICE)));
         }
 
         result.sort(Comparator.naturalOrder());

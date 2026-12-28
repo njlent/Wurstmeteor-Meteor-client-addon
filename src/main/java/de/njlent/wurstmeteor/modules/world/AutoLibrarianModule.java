@@ -5,6 +5,7 @@ import de.njlent.wurstmeteor.modules.world.autolibrarian.BlockHitSelection;
 import de.njlent.wurstmeteor.modules.world.autolibrarian.BookOffer;
 import de.njlent.wurstmeteor.modules.world.autolibrarian.BookOfferListSetting;
 import de.njlent.wurstmeteor.modules.world.autolibrarian.WantedBooks;
+import de.njlent.wurstmeteor.util.HitboxUtils;
 import de.njlent.wurstmeteor.util.KeyBindingUtils;
 import de.njlent.wurstmeteor.util.RotationPackets;
 import de.njlent.wurstmeteor.util.SwingUtils;
@@ -268,12 +269,12 @@ public class AutoLibrarianModule extends Module {
         for (var entity : mc.level.entitiesForRendering()) {
             if (!(entity instanceof Villager candidate)) continue;
             if (candidate.isRemoved() || !candidate.isAlive()) continue;
-            if (mc.player.distanceToSqr(candidate) > rangeSq) continue;
+            double distance = HitboxUtils.distanceToSqr(candidate);
+            if (distance > rangeSq) continue;
             if (!candidate.getVillagerData().profession().is(VillagerProfession.LIBRARIAN)) continue;
             if (candidate.getVillagerData().level() != 1) continue;
             if (experiencedVillagers.contains(candidate.getUUID())) continue;
 
-            double distance = mc.player.distanceToSqr(candidate);
             if (distance >= bestDistance) continue;
 
             best = candidate;
@@ -405,7 +406,7 @@ public class AutoLibrarianModule extends Module {
         if (actionDelay > 0) return;
         if (villager == null || !villager.isAlive()) return;
 
-        if (mc.player.distanceToSqr(villager) > range.get() * range.get()) {
+        if (HitboxUtils.distanceToSqr(villager) > range.get() * range.get()) {
             error("Villager is out of range.");
             toggle();
             return;

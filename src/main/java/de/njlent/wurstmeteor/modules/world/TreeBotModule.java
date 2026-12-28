@@ -248,10 +248,10 @@ public class TreeBotModule extends Module {
         boolean breaksInstantly = mc.player.getAbilities().instabuild || state.getDestroyProgress(mc.player, mc.level, currentBlock) >= 1;
 
         float p = breaksInstantly ? 1 : Mth.lerp(event.tickDelta, prevProgress, progress);
-        p = Mth.clamp(p, 0, 1);
+        p = Math.clamp(p, 0, 1);
 
-        float redFloat = Mth.clamp(p * 2F, 0, 1);
-        float greenFloat = Mth.clamp(2 - p * 2F, 0, 1);
+        float redFloat = Math.clamp(p * 2F, 0, 1);
+        float greenFloat = Math.clamp(2 - p * 2F, 0, 1);
 
         Color side = new Color((int) (redFloat * 255), (int) (greenFloat * 255), 0, 64);
         Color line = new Color((int) (redFloat * 255), (int) (greenFloat * 255), 0, 128);

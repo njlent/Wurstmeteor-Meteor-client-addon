@@ -232,8 +232,7 @@ public class TreeBotPathFinder {
 
         if (!abilities.invulnerable()
             && (state.getBlock() instanceof CactusBlock
-            || fluid == Fluids.LAVA
-            || fluid == Fluids.FLOWING_LAVA)) {
+            || fluid == Fluids.LAVA)) {
             return false;
         }
 
@@ -259,7 +258,6 @@ public class TreeBotPathFinder {
             Fluid prevFluid = prevState.getFluidState().getType();
 
             if (prevFluid == Fluids.WATER
-                || prevFluid == Fluids.FLOWING_WATER
                 || prevBlock instanceof LadderBlock
                 || prevBlock instanceof VineBlock
                 || prevBlock instanceof WebBlock) {

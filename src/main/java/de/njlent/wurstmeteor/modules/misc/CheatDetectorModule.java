@@ -10,7 +10,7 @@ import meteordevelopment.meteorclient.settings.SettingGroup;
 import meteordevelopment.meteorclient.systems.modules.Module;
 import meteordevelopment.orbit.EventHandler;
 import net.minecraft.core.BlockPos;
-import net.minecraft.tags.FluidTags;
+import net.minecraft.world.level.material.FluidIds;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EquipmentSlot;
@@ -291,7 +291,7 @@ public class CheatDetectorModule extends Module {
                     BlockPos pos = new BlockPos(x, y, z);
                     BlockState state = mc.level.getBlockState(pos);
                     FluidState fluid = mc.level.getFluidState(pos);
-                    if (!state.getCollisionShape(mc.level, pos).isEmpty() || (!fluid.isEmpty() && (fluid.is(FluidTags.WATER) || fluid.is(FluidTags.LAVA)))) {
+                    if (!state.getCollisionShape(mc.level, pos).isEmpty() || (!fluid.isEmpty() && (fluid.is(FluidIds.WATER) || fluid.is(FluidIds.LAVA)))) {
                         return Math.max(0.0, box.minY - (y + 1.0));
                     }
                 }
@@ -310,7 +310,7 @@ public class CheatDetectorModule extends Module {
                     BlockPos pos = new BlockPos(x, y, z);
                     BlockState state = mc.level.getBlockState(pos);
                     FluidState fluid = mc.level.getFluidState(pos);
-                    if (!state.getCollisionShape(mc.level, pos).isEmpty() || (!fluid.isEmpty() && fluid.is(FluidTags.WATER))) return true;
+                    if (!state.getCollisionShape(mc.level, pos).isEmpty() || (!fluid.isEmpty() && fluid.is(FluidIds.WATER))) return true;
                 }
             }
         }
