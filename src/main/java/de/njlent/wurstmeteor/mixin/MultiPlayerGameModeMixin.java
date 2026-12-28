@@ -1,11 +1,13 @@
 package de.njlent.wurstmeteor.mixin;
 
 import de.njlent.wurstmeteor.modules.combat.ArrowDmgModule;
+import de.njlent.wurstmeteor.modules.combat.MaceDmgModule;
 import de.njlent.wurstmeteor.modules.misc.AntiDropModule;
 import meteordevelopment.meteorclient.systems.modules.Modules;
 import net.minecraft.client.multiplayer.MultiPlayerGameMode;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.ContainerInput;
@@ -17,6 +19,14 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 @Mixin(MultiPlayerGameMode.class)
 public class MultiPlayerGameModeMixin {
+    @Inject(method = "attack", at = @At("TAIL"))
+    private void wurstmeteor$afterAttack(Player player, Entity entity, CallbackInfo ci) {
+        if (Modules.get() == null) return;
+
+        MaceDmgModule maceDmg = Modules.get().get(MaceDmgModule.class);
+        if (maceDmg != null && maceDmg.isActive()) maceDmg.afterAttack();
+    }
+
     @Inject(method = "releaseUsingItem", at = @At("HEAD"))
     private void wurstmeteor$beforeReleaseUsingItem(Player player, CallbackInfo ci) {
         if (Modules.get() == null) return;
