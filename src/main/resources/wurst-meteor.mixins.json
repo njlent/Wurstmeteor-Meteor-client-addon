@@ -6,6 +6,7 @@
     "AbstractContainerScreenAccessor",
     "AbstractContainerScreenMixin",
     "BlockStateBaseAccessor",
+    "ClientCommonPacketListenerImplMixin",
     "ClientWorldMixin",
     "CommandBoxAccessor",
     "ConnectionMixin",
@@ -13,6 +14,7 @@
     "EntityRendererMixin",
     "MinecraftClientMixin",
     "MultiPlayerGameModeMixin",
+    "StorageESPMixin",
     "TrialSpawnerStateDataAccessor",
     "VaultServerDataAccessor",
     "VaultSharedDataAccessor"

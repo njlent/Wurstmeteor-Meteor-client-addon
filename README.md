@@ -30,9 +30,11 @@ A [Meteor Client](https://github.com/MeteorDevelopment/meteor-client) addon that
 - **Minecraft 1.21.5 ([legacy v0.1.22](https://github.com/njlent/Wurstmeteor-Meteor-client-addon/releases/tag/v0.1.22))**
 - **Minecraft 1.21.4 ([legacy v0.1.22](https://github.com/njlent/Wurstmeteor-Meteor-client-addon/releases/tag/v0.1.22))**
 
-## Included Modules (45)
+## Included Modules (55)
 
-`anti-blind`,`anti-cheat-detect`,`anti-drop`,`anti-spam`,`anti-void`,`anti-wobble`,`arrow-dmg`,`auto-drop`,`auto-farm`,`auto-librarian`,`auto-mine`,`auto-steal`,`auto-trader`,`barrier-esp`,`beacon-exploit`,`bedrock-stash`,`bonemeal-aura`,`cheat-detector`,`command-scanner`,`creative-flight`,`criticals`,`damage-detect`,`enchantment-helper`,`extra-elytra`,`feed-aura`,`health-tags`,`infinite-reach`,`inv-walk`,`item-esp`,`mace-dmg`,`mob-health`,`multi-aura`,`new-chunks`,`pearl-esp`,`player-sonar`,`quick-shulker`,`spear-assist`,`speed-hack`,`target-place`,`treebot`,`trial-spawner-esp`,`warden-esp`,`wind-charge-key`,`wurst-trajectories`,`x-carry`
+`anti-blind`,`anti-cheat-detect`,`anti-drop`,`anti-spam`,`anti-void`,`anti-wobble`,`arrow-dmg`,`auto-disenchant`,`auto-drop`,`auto-farm`,`auto-librarian`,`auto-mine`,`auto-steal`,`auto-trader`,`barrier-esp`,`beacon-exploit`,`bedrock-stash`,`bonemeal-aura`,`cheat-detector`,`chest-search`,`command-scanner`,`creative-flight`,`criticals`,`damage-detect`,`enchantment-helper`,`extra-elytra`,`feed-aura`,`health-tags`,`infinite-reach`,`inv-walk`,`item-esp`,`kick-forensics`,`mace-dmg`,`mining-evidence`,`mob-health`,`multi-aura`,`new-chunks`,`pearl-esp`,`player-sonar`,`quick-shulker`,`roof-esp`,`silk-only`,`sky-build-esp`,`spear-assist`,`speed-hack`,`sus-no-more`,`target-place`,`treebot`,`trial-spawner-esp`,`vault-roll`,`villager-roll`,`warden-esp`,`wind-charge-key`,`wurst-trajectories`,`x-carry`
+
+**Commands:** `.chest-search [query]`, `.villager-roll`, `.vault-roll`
 
 ## Active Stack
 
