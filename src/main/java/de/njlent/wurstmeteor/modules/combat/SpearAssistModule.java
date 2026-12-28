@@ -9,20 +9,24 @@ import meteordevelopment.meteorclient.settings.BoolSetting;
 import meteordevelopment.meteorclient.settings.ColorSetting;
 import meteordevelopment.meteorclient.settings.DoubleSetting;
 import meteordevelopment.meteorclient.settings.EnumSetting;
+import meteordevelopment.meteorclient.settings.IntSetting;
 import meteordevelopment.meteorclient.settings.Setting;
 import meteordevelopment.meteorclient.settings.SettingGroup;
 import meteordevelopment.meteorclient.systems.modules.Module;
 import meteordevelopment.meteorclient.utils.render.color.Color;
 import meteordevelopment.meteorclient.utils.render.color.SettingColor;
 import meteordevelopment.orbit.EventHandler;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.Identifier;
+import net.minecraft.tags.ItemTags;
 import net.minecraft.util.Mth;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.component.KineticWeapon;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.EntityHitResult;
 import net.minecraft.world.phys.Vec3;
@@ -30,6 +34,8 @@ import net.minecraft.world.phys.Vec3;
 import java.util.Locale;
 
 public class SpearAssistModule extends Module {
+    private static final int FALLBACK_CHARGE_TICKS = 200;
+
     private final SettingGroup sgGeneral = settings.getDefaultGroup();
 
     private final Setting<BoostMode> boostMode = sgGeneral.add(new EnumSetting.Builder<BoostMode>()
@@ -78,6 +84,16 @@ public class SpearAssistModule extends Module {
         .build()
     );
 
+    private final Setting<Integer> chargeRefreshMargin = sgGeneral.add(new IntSetting.Builder()
+        .name("charge-refresh-margin")
+        .description("Restarts the charge this many ticks before the spear stops dealing damage.")
+        .defaultValue(8)
+        .range(5, 20)
+        .sliderRange(5, 20)
+        .visible(autoResumeCharge::get)
+        .build()
+    );
+
     private final Setting<Boolean> autoAttackWhenReady = sgGeneral.add(new BoolSetting.Builder()
         .name("auto-attack-when-ready")
         .description("Attacks the looked-at entity when the attack cooldown is full.")
@@ -123,7 +139,7 @@ public class SpearAssistModule extends Module {
     private boolean reverseDash;
 
     public SpearAssistModule() {
-        super(WurstMeteorAddon.CATEGORY, "spear-assist", "Adds boost, charge, highlight, and attack helpers for spear-like modded weapons.");
+        super(WurstMeteorAddon.CATEGORY, "spear-assist", "Adds boost, charge, highlight, and attack helpers for spears.");
     }
 
     @Override
@@ -146,12 +162,18 @@ public class SpearAssistModule extends Module {
             return;
         }
 
-        if (autoResumeCharge.get() && mc.options.keyUse.isDown() && !mc.player.isUsingItem()) {
-            InteractionResult result = mc.gameMode.useItem(mc.player, InteractionHand.MAIN_HAND);
-            if (result.consumesAction()) SwingUtils.swingInteract(InteractionHand.MAIN_HAND);
+        boolean charging = mc.player.isUsingItem() && isSpear(mc.player.getUseItem());
+        if (autoResumeCharge.get() && mc.options.keyUse.isDown()) {
+            if (!mc.player.isUsingItem()) {
+                InteractionResult result = mc.gameMode.useItem(mc.player, InteractionHand.MAIN_HAND);
+                if (result.consumesAction()) SwingUtils.swingInteract(InteractionHand.MAIN_HAND);
+                charging = mc.player.isUsingItem() && isSpear(mc.player.getUseItem());
+            } else if (charging && mc.player.getTicksUsingItem() >= getChargeRefreshTicks(mc.player.getUseItem())) {
+                // Still counts as charging this tick, so that a running dash continues. The next tick starts a new charge.
+                mc.gameMode.releaseUsingItem(mc.player);
+            }
         }
 
-        boolean charging = mc.player.isUsingItem() && isSpear(mc.player.getUseItem());
         boolean attackDown = mc.options.keyAttack.isDown();
         boolean attackPressed = attackDown && !attackWasDown;
 
@@ -233,8 +255,18 @@ public class SpearAssistModule extends Module {
         mc.player.fallDistance = 0.0F;
     }
 
+    private int getChargeRefreshTicks(ItemStack stack) {
+        KineticWeapon weapon = stack.get(DataComponents.KINETIC_WEAPON);
+        int duration = weapon == null ? FALLBACK_CHARGE_TICKS : weapon.computeDamageUseDuration();
+
+        // Never refresh in the first half, otherwise short charges would not become useful.
+        int earliest = Math.min(duration / 2, duration - 1);
+        return Math.max(earliest, Math.max(1, duration - chargeRefreshMargin.get() - 1));
+    }
+
     private boolean isSpear(ItemStack stack) {
         if (stack == null || stack.isEmpty()) return false;
+        if (stack.has(DataComponents.KINETIC_WEAPON) || stack.is(ItemTags.SPEARS)) return true;
 
         Identifier id = BuiltInRegistries.ITEM.getKey(stack.getItem());
         return id != null && id.getPath().toLowerCase(Locale.ROOT).contains("spear");

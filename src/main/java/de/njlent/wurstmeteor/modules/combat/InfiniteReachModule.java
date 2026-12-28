@@ -254,11 +254,12 @@ public class InfiniteReachModule extends Module {
 
         teleportTo(actionPos);
 
-        if (!homeTeleport.get()) mc.player.setPos(actionPos.x, actionPos.y, actionPos.z);
-        if (attack) mc.gameMode.attack(mc.player, target);
-        else mc.gameMode.interact(mc.player, target, new EntityHitResult(target), InteractionHand.MAIN_HAND);
-        swingHand();
-        if (homeTeleport.get()) returnHome(start);
+        runAt(actionPos, start, () -> {
+            if (attack) mc.gameMode.attack(mc.player, target);
+            else mc.gameMode.interact(mc.player, target, new EntityHitResult(target), InteractionHand.MAIN_HAND);
+            swingHand();
+        });
+        if (homeTeleport.get()) returnHome(actionPos, start);
     }
 
     private void hitBlock(BlockHitResult hit, boolean attack) {
@@ -268,15 +269,27 @@ public class InfiniteReachModule extends Module {
 
         teleportTo(actionPos);
 
-        if (!homeTeleport.get()) mc.player.setPos(actionPos.x, actionPos.y, actionPos.z);
-        if (attack) {
-            mc.player.connection.send(new ServerboundPlayerActionPacket(ServerboundPlayerActionPacket.Action.START_DESTROY_BLOCK, hit.getBlockPos(), hit.getDirection(), 0));
-            mc.player.connection.send(new ServerboundPlayerActionPacket(ServerboundPlayerActionPacket.Action.STOP_DESTROY_BLOCK, hit.getBlockPos(), hit.getDirection(), 0));
-        } else {
-            mc.gameMode.useItemOn(mc.player, InteractionHand.MAIN_HAND, hit);
+        runAt(actionPos, start, () -> {
+            if (attack) {
+                mc.player.connection.send(new ServerboundPlayerActionPacket(ServerboundPlayerActionPacket.Action.START_DESTROY_BLOCK, hit.getBlockPos(), hit.getDirection(), 0));
+                mc.player.connection.send(new ServerboundPlayerActionPacket(ServerboundPlayerActionPacket.Action.STOP_DESTROY_BLOCK, hit.getBlockPos(), hit.getDirection(), 0));
+            } else {
+                mc.gameMode.useItemOn(mc.player, InteractionHand.MAIN_HAND, hit);
+            }
+            swingHand();
+        });
+        if (homeTeleport.get()) returnHome(actionPos, start);
+    }
+
+    // Keeps the local position in sync with the spoofed one, so that anything reacting to the action
+    // (such as MaceDmg sending movement packets) doesn't move the server-side player back too early.
+    private void runAt(Vec3 actionPos, Vec3 start, Runnable action) {
+        mc.player.setPos(actionPos.x, actionPos.y, actionPos.z);
+        try {
+            action.run();
+        } finally {
+            if (homeTeleport.get()) mc.player.setPos(start.x, start.y, start.z);
         }
-        swingHand();
-        if (homeTeleport.get()) returnHome(start);
     }
 
     private void teleportTo(Vec3 pos) {
@@ -291,10 +304,10 @@ public class InfiniteReachModule extends Module {
         sendMove(pos);
     }
 
-    private void returnHome(Vec3 start) {
+    private void returnHome(Vec3 actionPos, Vec3 start) {
         if (mode.get() == Mode.Paper && clipUp.get()) {
             double up = Math.min(maxDistance(), 4.0);
-            sendMove(mc.player.position().add(0, up, 0));
+            sendMove(actionPos.add(0, up, 0));
             sendMove(start.add(0, up, 0));
         }
 

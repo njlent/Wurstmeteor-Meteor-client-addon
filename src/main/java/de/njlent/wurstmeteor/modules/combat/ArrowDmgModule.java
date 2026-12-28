@@ -1,13 +1,11 @@
 package de.njlent.wurstmeteor.modules.combat;
 
 import de.njlent.wurstmeteor.WurstMeteorAddon;
-import meteordevelopment.meteorclient.events.entity.player.StoppedUsingItemEvent;
 import meteordevelopment.meteorclient.settings.BoolSetting;
 import meteordevelopment.meteorclient.settings.DoubleSetting;
 import meteordevelopment.meteorclient.settings.Setting;
 import meteordevelopment.meteorclient.settings.SettingGroup;
 import meteordevelopment.meteorclient.systems.modules.Module;
-import meteordevelopment.orbit.EventHandler;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.Items;
 import net.minecraft.network.protocol.game.ServerboundPlayerCommandPacket;
@@ -38,8 +36,9 @@ public class ArrowDmgModule extends Module {
         super(WurstMeteorAddon.CATEGORY, "arrow-dmg", "Increases arrow/trident damage by spoofing movement packets on release.");
     }
 
-    @EventHandler
-    private void onStoppedUsingItem(StoppedUsingItemEvent event) {
+    // Called by MultiPlayerGameModeMixin, because Meteor's StoppedUsingItemEvent only fires after the release packet
+    // was sent and the server has already shot the arrow by then.
+    public void onReleaseUsingItem() {
         if (mc.player == null || mc.getConnection() == null) return;
         if (!isValidItem(mc.player.getMainHandItem().getItem())) return;
 

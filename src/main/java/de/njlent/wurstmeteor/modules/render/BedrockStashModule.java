@@ -127,7 +127,8 @@ public class BedrockStashModule extends Module {
 
     @EventHandler
     private void onTick(TickEvent.Pre event) {
-        if (mc.level == null || mc.player == null) {
+        // The End has no bedrock layer to hide stashes in, only the exit portal and pillars.
+        if (mc.level == null || mc.player == null || mc.level.dimension() == Level.END) {
             clearState();
             return;
         }

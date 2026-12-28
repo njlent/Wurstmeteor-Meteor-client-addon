@@ -1,12 +1,14 @@
 package de.njlent.wurstmeteor.modules.combat;
 
 import de.njlent.wurstmeteor.WurstMeteorAddon;
+import de.njlent.wurstmeteor.util.HitboxUtils;
 import de.njlent.wurstmeteor.util.RotationPackets;
 import de.njlent.wurstmeteor.util.SwingUtils;
 import meteordevelopment.meteorclient.events.world.TickEvent;
 import meteordevelopment.meteorclient.settings.*;
 import meteordevelopment.meteorclient.systems.friends.Friends;
 import meteordevelopment.meteorclient.systems.modules.Module;
+import meteordevelopment.meteorclient.systems.modules.Modules;
 import meteordevelopment.meteorclient.utils.player.PlayerUtils;
 import meteordevelopment.orbit.EventHandler;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
@@ -106,6 +108,13 @@ public class MultiAuraModule extends Module {
         .build()
     );
 
+    private final Setting<Boolean> ignoreCreative = sgTargeting.add(new BoolSetting.Builder()
+        .name("ignore-creative")
+        .description("Never attacks players in creative mode.")
+        .defaultValue(true)
+        .build()
+    );
+
     private final Setting<Set<EntityType<?>>> entities = sgTargeting.add(new EntityTypeListSetting.Builder()
         .name("entities")
         .description("Entity types to attack.")
@@ -136,9 +145,18 @@ public class MultiAuraModule extends Module {
         if (now < nextAttackTime) return;
 
         List<Entity> targets = collectTargets();
+        int attacks = maxTargets.get();
+
+        MaceDmgModule maceDmg = Modules.get().get(MaceDmgModule.class);
+        if (maceDmg.isActive() && maceDmg.isHoldingMace()) {
+            // Smashes are limited per tick, so don't waste them on targets that are still immune from the last hit.
+            targets.removeIf(entity -> ((LivingEntity) entity).hurtTime > 0);
+            attacks = Math.min(attacks, maceDmg.getAuraBurstTargets());
+        }
+
         if (targets.isEmpty()) return;
 
-        int attacks = Math.min(maxTargets.get(), targets.size());
+        attacks = Math.min(attacks, targets.size());
         for (int i = 0; i < attacks; i++) {
             Entity target = targets.get(i);
             if (rotate.get()) RotationPackets.face(target.getBoundingBox().getCenter());
@@ -160,8 +178,9 @@ public class MultiAuraModule extends Module {
             if (entity == mc.player) continue;
             if (!entities.get().contains(entity.getType())) continue;
             if (ignoreFriends.get() && entity instanceof Player player && Friends.get().isFriend(player)) continue;
+            if (ignoreCreative.get() && entity instanceof Player player && player.isCreative()) continue;
 
-            double distanceSq = mc.player.distanceToSqr(entity);
+            double distanceSq = HitboxUtils.distanceToSqr(entity);
             if (distanceSq > rangeSq) continue;
 
             if (!PlayerUtils.canSeeEntity(entity) && distanceSq > wallsRangeSq) continue;
@@ -170,7 +189,7 @@ public class MultiAuraModule extends Module {
             targets.add(entity);
         }
 
-        targets.sort(Comparator.comparingDouble(mc.player::distanceToSqr));
+        targets.sort(Comparator.comparingDouble(HitboxUtils::distanceToSqr));
         return targets;
     }
 

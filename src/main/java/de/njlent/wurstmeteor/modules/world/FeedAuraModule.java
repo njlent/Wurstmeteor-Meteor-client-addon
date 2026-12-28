@@ -1,6 +1,7 @@
 package de.njlent.wurstmeteor.modules.world;
 
 import de.njlent.wurstmeteor.WurstMeteorAddon;
+import de.njlent.wurstmeteor.util.HitboxUtils;
 import de.njlent.wurstmeteor.util.SwingUtils;
 import meteordevelopment.meteorclient.events.render.Render3DEvent;
 import meteordevelopment.meteorclient.events.world.TickEvent;
@@ -11,10 +12,13 @@ import meteordevelopment.meteorclient.utils.entity.Target;
 import meteordevelopment.meteorclient.utils.player.Rotations;
 import meteordevelopment.meteorclient.utils.render.color.Color;
 import meteordevelopment.orbit.EventHandler;
+import net.minecraft.tags.ItemTags;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.animal.equine.AbstractHorse;
 import net.minecraft.world.entity.animal.Animal;
 import net.minecraft.world.entity.TamableAnimal;
+import net.minecraft.world.entity.monster.cubemob.SulfurCube;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.InteractionHand;
@@ -40,7 +44,7 @@ public class FeedAuraModule extends Module {
 
     private final Setting<Boolean> ignoreBabies = sgGeneral.add(new BoolSetting.Builder()
         .name("ignore-babies")
-        .description("Skips baby animals.")
+        .description("Skips baby mobs. Turn this off to feed baby sulfur cubes, which only eat while they are small.")
         .defaultValue(true)
         .build()
     );
@@ -74,10 +78,10 @@ public class FeedAuraModule extends Module {
     );
 
     private final Random random = new Random();
-    private Animal renderTarget;
+    private LivingEntity renderTarget;
 
     public FeedAuraModule() {
-        super(WurstMeteorAddon.CATEGORY, "feed-aura", "Automatically feeds nearby breedable animals.");
+        super(WurstMeteorAddon.CATEGORY, "feed-aura", "Automatically feeds nearby breedable animals and baby sulfur cubes.");
     }
 
     @Override
@@ -97,13 +101,13 @@ public class FeedAuraModule extends Module {
             return;
         }
 
-        List<Animal> targets = collectTargets(held);
+        List<LivingEntity> targets = collectTargets(held);
         if (targets.isEmpty()) {
             renderTarget = null;
             return;
         }
 
-        Animal target = targets.get(random.nextInt(targets.size()));
+        LivingEntity target = targets.get(random.nextInt(targets.size()));
         renderTarget = target;
 
         if (rotate.get()) {
@@ -134,26 +138,30 @@ public class FeedAuraModule extends Module {
         event.renderer.box(box, side, line, ShapeMode.Both, 0);
     }
 
-    private List<Animal> collectTargets(ItemStack held) {
+    private List<LivingEntity> collectTargets(ItemStack held) {
         double rangeSq = range.get() * range.get();
-        List<Animal> targets = new ArrayList<>();
+        List<LivingEntity> targets = new ArrayList<>();
 
         for (Entity entity : mc.level.entitiesForRendering()) {
-            if (!(entity instanceof Animal animal)) continue;
-            if (mc.player.distanceToSqr(animal) > rangeSq) continue;
-            if (!animal.isFood(held)) continue;
-            if (!animal.canFallInLove()) continue;
-            if (ignoreBabies.get() && animal.isBaby()) continue;
-            if (filterUntamed.get() && isUntamed(animal)) continue;
-            if (filterHorseLike.get() && animal instanceof AbstractHorse) continue;
+            if (!(entity instanceof LivingEntity living) || !living.isAlive()) continue;
+            if (HitboxUtils.distanceToSqr(living) > rangeSq) continue;
+            if (!canFeed(living, held)) continue;
+            if (ignoreBabies.get() && living.isBaby()) continue;
+            if (filterUntamed.get() && isUntamed(living)) continue;
+            if (filterHorseLike.get() && living instanceof AbstractHorse) continue;
 
-            targets.add(animal);
+            targets.add(living);
         }
 
         return targets;
     }
 
-    private void feed(Animal target, InteractionHand hand) {
+    private boolean canFeed(LivingEntity entity, ItemStack held) {
+        if (entity instanceof Animal animal) return animal.isFood(held) && animal.canFallInLove();
+        return entity instanceof SulfurCube cube && cube.canAgeUp() && held.is(ItemTags.SULFUR_CUBE_FOOD);
+    }
+
+    private void feed(LivingEntity target, InteractionHand hand) {
         if (!target.isAlive()) return;
 
         EntityHitResult hitResult = new EntityHitResult(target, target.getBoundingBox().getCenter());
@@ -162,9 +170,10 @@ public class FeedAuraModule extends Module {
         if (result.consumesAction()) SwingUtils.swingInteract(hand);
     }
 
-    private boolean isUntamed(Animal animal) {
-        if (animal instanceof AbstractHorse horse && !horse.isTamed()) return true;
-        return animal instanceof TamableAnimal tameable && tameable.getOwner() == null;
+    private boolean isUntamed(LivingEntity entity) {
+        if (entity instanceof AbstractHorse horse && !horse.isTamed()) return true;
+        // Don't check the owner here: it is null for tamed pets whose owner isn't loaded.
+        return entity instanceof TamableAnimal tameable && !tameable.isTame();
     }
 
     public enum HandMode {
